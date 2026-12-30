@@ -9,12 +9,9 @@ import { ReminderAlerts } from './components/ReminderAlerts.tsx'
 import type { Backend } from './lib/backend.ts'
 import type { User } from './lib/types.ts'
 import { Cycle } from './pages/Cycle.tsx'
-import { Journal } from './pages/Journal.tsx'
 import { Learn } from './pages/Learn.tsx'
-import { Notes } from './pages/Notes.tsx'
-import { Patterns } from './pages/Patterns.tsx'
-import { Reminders } from './pages/Reminders.tsx'
 import { SignIn } from './pages/SignIn.tsx'
+import { Things } from './pages/Things.tsx'
 import { Today } from './pages/Today.tsx'
 import { StoreProvider } from './store.tsx'
 
@@ -33,24 +30,34 @@ function Loading({ error, retry }: { error?: string | null; retry?: () => void }
   )
 }
 
-export function App({ backend }: { backend: Backend }) {
+const DEMO_KEY = 'syncsis-in-demo'
+
+/** `accounts` is null until Supabase is connected, and then only the demo can be opened. */
+export function App({ accounts, demo }: { accounts: Backend | null; demo: Backend }) {
+  const [inDemo, setInDemo] = useState(() => sessionStorage.getItem(DEMO_KEY) === 'yes')
   const [user, setUser] = useState<User | null | undefined>(undefined)
+  const backend = inDemo ? demo : accounts
 
   // Supabase repeats this event whenever the tab regains focus, so ignore it unless the person changed.
-  useEffect(() => backend.onUser((next) => setUser((old) => (old && old.id === next?.id ? old : next))), [backend])
+  useEffect(() => {
+    setUser(undefined)
+    return backend?.onUser((next) => setUser((old) => (old && old.id === next?.id ? old : next)))
+  }, [backend])
 
+  const openDemo = (open: boolean) => {
+    sessionStorage.setItem(DEMO_KEY, open ? 'yes' : 'no')
+    setInDemo(open)
+  }
+
+  if (!backend || user === null) return <SignIn accounts={accounts} tryDemo={() => openDemo(true)} />
   if (user === undefined) return <Loading />
-  if (user === null) return <SignIn backend={backend} />
   return (
     <StoreProvider key={user.id} user={user} backend={backend} fallback={(error, retry) => <Loading error={error} retry={retry} />}>
-      <Layout>
+      <Layout leave={() => (inDemo ? openDemo(false) : void backend.signOut())}>
         <Routes>
           <Route path="/" element={<Today />} />
-          <Route path="/reminders" element={<Reminders />} />
-          <Route path="/notes" element={<Notes />} />
-          <Route path="/journal" element={<Journal />} />
+          <Route path="/things/:tab?" element={<Things />} />
           <Route path="/cycle" element={<Cycle />} />
-          <Route path="/patterns" element={<Patterns />} />
           <Route path="/learn/:slug?" element={<Learn />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

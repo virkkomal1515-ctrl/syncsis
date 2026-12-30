@@ -1,16 +1,13 @@
-# Syncsis
+# SyncSis
 
-A gentle planner for foggy, low-energy days. It remembers things for you, and shows you what your body keeps repeating.
+Your bestie for remembering things on foggy, low-energy days. Tap how you feel, type what you can't forget, and stop there.
 
 ## What it does
 
-- **Today:** a check-in that takes a few taps (head, energy, mood, sleep, body), plus today's reminders
-- **Reminders:** one-time or daily, with a sound and a pop-up while the app is open
-- **Notes:** things to find again later, with search
-- **Journal:** a dated diary, with a small prompt if you are stuck
-- **Cycle:** log periods and see past cycle lengths. It never predicts dates
-- **Patterns:** compares check-ins with sleep and cycle, and says what it found in one plain sentence
-- **Learn:** short articles in simple words
+- **Today:** one question with six faces. A tap saves it, and SyncSis answers with something useful, like moving today's to-dos to tomorrow
+- **One box for everything:** type "Call the dentist tomorrow at 5" and it becomes a reminder. Without a time it becomes a note. "Period started" logs your period
+- **My things:** reminders that ring while the app is open, quiet notes, and a journal
+- **My cycle:** past periods, patterns in what you logged, and short reads. It never predicts dates
 
 ## Try it
 
@@ -19,7 +16,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Without Supabase settings it runs in demo mode, with made-up data saved only in your browser.
+Open http://localhost:5173. Without Supabase settings, accounts are off and you can only open the demo, which has made-up data saved in your browser.
 
 ## Connect Supabase
 
@@ -39,6 +36,8 @@ The publishable key is meant to be public. Row level security in the database is
 | `src/store.tsx` | Loads the data once and reloads it after every save |
 | `src/lib/backend.ts` | The list of things storage must be able to do |
 | `src/lib/supabaseBackend.ts`, `demoBackend.ts` | The two versions of that list |
+| `src/lib/feelings.ts` | Turns the six faces into a check-in |
+| `src/lib/understand.ts` | Reads a typed line and finds the day and time. Simple rules, no AI |
 | `src/lib/patterns.ts` | The pattern rules, with no UI in them |
 | `supabase/migrations` | Tables, privacy rules and grants |
 
@@ -46,4 +45,4 @@ Built with React, TypeScript, Material UI, Vite and Supabase. Run the tests with
 
 ## Good to know
 
-Patterns only counts what was logged. It does not diagnose anything and is not medical advice.
+SyncSis only counts what was logged. It does not diagnose anything and is not medical advice.

@@ -1,106 +1,105 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import ButtonBase from '@mui/material/ButtonBase'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Sheet } from '../components/Bits.tsx'
-import { HeadPanel } from '../components/HeadPanel.tsx'
+import { Face } from '../components/Face.tsx'
+import { Help } from '../components/Help.tsx'
+import { ReminderForm } from '../components/ReminderForm.tsx'
 import { ReminderRow } from '../components/ReminderRow.tsx'
-import { longDate } from '../format.ts'
+import { TellMe } from '../components/TellMe.tsx'
+import { daysBetween } from '../lib/dates.ts'
+import { feelings, readFeelings, toggle, writeFeelings, type Feeling } from '../lib/feelings.ts'
 import { findPatterns } from '../lib/patterns.ts'
 import { dueToday } from '../lib/reminders.ts'
-import type { CheckIn, Level } from '../lib/types.ts'
+import type { Reminder } from '../lib/types.ts'
 import { useStore } from '../store.tsx'
+import { colors } from '../theme.ts'
 
-const questions = [
-  { key: 'energy', label: 'Energy', words: { 1: 'Low', 2: 'Okay', 3: 'Good' } },
-  { key: 'mood', label: 'Mood', words: { 1: 'Low', 2: 'Okay', 3: 'Good' } },
-  { key: 'sleep', label: 'Sleep last night', words: { 1: 'Bad', 2: 'Okay', 3: 'Good' } },
-] as const
-const bodySigns = ['Cramps', 'Headache', 'Bloated', 'Sore', 'Skin breakout', 'Food cravings']
-
-function CheckInForm({ today }: { today: string }) {
-  const { data, backend, run } = useStore()
-  const [checkin, setCheckin] = useState<CheckIn>(
-    () => data.checkins.find((c) => c.date === today) ?? { date: today, head: null, energy: null, mood: null, sleep: null, body: [] },
-  )
-  const [status, setStatus] = useState('Each tap saves by itself.')
+function CheckInCard({ today }: { today: string }) {
+  const { user, data, backend, run } = useStore()
+  const [picked, setPicked] = useState<Feeling[]>(() => readFeelings(data.checkins.find((c) => c.date === today)))
+  const [failed, setFailed] = useState(false)
+  const latest = useRef(picked)
   const queue = useRef(Promise.resolve())
-  const latest = useRef(checkin)
+  const name = user.name.split(' ')[0]
 
-  const change = (part: Partial<CheckIn>) => {
-    const next = { ...latest.current, ...part }
+  const tap = (f: Feeling) => {
+    const next = toggle(latest.current, f)
     latest.current = next
-    setCheckin(next)
-    setStatus('Saving')
+    setPicked(next)
     // One at a time, so a slow early save can never overwrite a later tap.
     queue.current = queue.current.then(async () => {
-      const ok = await run(() => backend.saveCheckIn(next))
-      if (latest.current === next) setStatus(ok ? 'Saved' : 'Not saved. Tap again to retry.')
+      const ok = await run(() => backend.saveCheckIn(writeFeelings(today, next)))
+      if (latest.current === next) setFailed(!ok)
     })
   }
 
   return (
-    <>
-      <HeadPanel value={checkin.head} onPick={(head) => change({ head })} />
-      <Box sx={{ mt: 3, display: 'grid', gap: 2.5, gridTemplateColumns: { sm: 'repeat(3, 1fr)' } }}>
-        {questions.map((q) => (
-          <Box key={q.key}>
-            <Typography variant="h3" component="p" id={q.key} sx={{ mb: 1 }}>{q.label}</Typography>
-            <ToggleButtonGroup
-              exclusive fullWidth aria-labelledby={q.key} value={checkin[q.key]}
-              onChange={(_e, v: Level | null) => change({ [q.key]: v })}
-              sx={{ bgcolor: 'background.paper', '& .Mui-selected.Mui-selected': { bgcolor: 'primary.main', color: '#fff' } }}
-            >
-              {([1, 2, 3] as const).map((l) => <ToggleButton key={l} value={l} sx={{ minHeight: 48 }}>{q.words[l]}</ToggleButton>)}
-            </ToggleButtonGroup>
-          </Box>
-        ))}
-      </Box>
-      <Typography variant="h3" component="p" id="body" sx={{ mt: 3, mb: 1 }}>Anything in your body?</Typography>
-      <Box role="group" aria-labelledby="body" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        {bodySigns.map((s) => {
-          const on = checkin.body.includes(s)
+    <Box sx={{ bgcolor: '#fff', border: `1px solid ${colors.line}`, borderRadius: 2, p: { xs: 2, sm: 3 } }}>
+      <Typography variant="h1" id="feeling">{name ? `Hi ${name}, how` : 'Hey, how'} are you today?</Typography>
+      <Typography color="text.secondary" sx={{ mt: 0.75 }}>
+        {failed ? 'That did not save. Tap it again.' : picked.length ? 'Saved. You can tap more, or stop here.' : 'One tap and you are done.'}
+      </Typography>
+      <Box role="group" aria-labelledby="feeling" sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mt: 2 }}>
+        {feelings.map((f) => {
+          const on = picked.includes(f.id)
           return (
-            <Chip
-              key={s} label={s} aria-pressed={on} color={on ? 'primary' : 'default'} sx={{ height: 40, borderRadius: 20, px: 0.5, fontSize: '0.95rem', ...(!on && { bgcolor: 'background.paper' }) }}
-              onClick={() => change({ body: on ? checkin.body.filter((x) => x !== s) : [...checkin.body, s] })}
-            />
+            <ButtonBase
+              key={f.id} aria-pressed={on} onClick={() => tap(f.id)}
+              sx={{
+                flexDirection: 'column', gap: 0.75, py: 1.75, borderRadius: 1.5, border: '2px solid', transition: 'background-color .15s',
+                borderColor: on ? colors.berry : 'transparent', bgcolor: on ? colors.pink : colors.blush, '&:hover': { bgcolor: colors.pink },
+              }}
+            >
+              <Face mood={f.id} size={60} />
+              <Typography component="span" sx={{ fontWeight: 700 }}>{f.label}</Typography>
+            </ButtonBase>
           )
         })}
       </Box>
-      <Typography role="status" variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>{status}</Typography>
-    </>
+      <Help picked={picked} />
+    </Box>
   )
 }
 
 export function Today() {
-  const { data, today } = useStore()
+  const { data, today, backend, run } = useStore()
+  const [editing, setEditing] = useState<Reminder | null>(null)
   const due = dueToday(data.reminders, today)
   const pattern = findPatterns(data.checkins, data.periods, today)[0]
-  useEffect(() => { document.title = 'Today | Syncsis' }, [])
+  // Easy to forget, so ask once it has been open for a while.
+  const stillOpen = data.periods.find((p) => p.end_date === null && daysBetween(p.start_date, today) >= 5)
+  useEffect(() => { document.title = 'Today | SyncSis' }, [])
 
   return (
-    <>
-      <Typography component="h1" color="text.secondary" sx={{ mb: 1.5, fontSize: '1.1rem' }}>{longDate(today)}</Typography>
-      <CheckInForm key={today} today={today} />
-
-      <Typography variant="h2" sx={{ mt: 5, mb: 1.5 }}>To do today</Typography>
-      {due.length ? <Sheet>{due.map((r) => <ReminderRow key={r.id} reminder={r} />)}</Sheet> : (
-        <Typography color="text.secondary">Nothing to remember today. If something comes up, let the app hold it for you.</Typography>
-      )}
-      <Button component={Link} to="/reminders" state={{ add: true }} sx={{ mt: 1, ml: -1.5 }}>Add a reminder</Button>
-
-      {pattern && (
-        <Box sx={{ mt: 4 }}>
-          <Typography variant="h2" sx={{ mb: 1 }}>{pattern.title}</Typography>
-          <Typography sx={{ maxWidth: 560 }}>{pattern.detail}</Typography>
-          <Button component={Link} to="/patterns" sx={{ mt: 0.5, ml: -1.5 }}>See all patterns</Button>
-        </Box>
-      )}
-    </>
+    <Box sx={{ display: 'grid', gap: 3, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' } }}>
+      <CheckInCard key={today} today={today} />
+      <Box sx={{ display: 'grid', gap: 3 }}>
+        <TellMe />
+        {stillOpen && (
+          <Box>
+            <Typography variant="h3" component="h2">Is your period over?</Typography>
+            <Button sx={{ mt: 1 }} variant="outlined" onClick={() => run(() => backend.save('periods', { start_date: stillOpen.start_date, end_date: today }, stillOpen.id))}>Yes, it ended</Button>
+          </Box>
+        )}
+        {due.length > 0 && (
+          <Box>
+            <Typography variant="h2" sx={{ mb: 1.5 }}>Today&apos;s list</Typography>
+            <Sheet>{due.map((r) => <ReminderRow key={r.id} reminder={r} onEdit={() => setEditing(r)} />)}</Sheet>
+          </Box>
+        )}
+        {pattern && (
+          <Box sx={{ bgcolor: colors.blush, borderRadius: 2, p: { xs: 2, sm: 3 } }}>
+            <Typography color="text.secondary">Something I noticed</Typography>
+            <Typography variant="h2">{pattern.title}</Typography>
+            <Button component={Link} to="/cycle" sx={{ ml: -2.5, mt: 0.5 }}>Show me why</Button>
+          </Box>
+        )}
+      </Box>
+      {editing && <ReminderForm old={editing} close={() => setEditing(null)} />}
+    </Box>
   )
 }

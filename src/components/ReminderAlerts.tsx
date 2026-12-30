@@ -6,7 +6,7 @@ import DialogTitle from '@mui/material/DialogTitle'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import { friendlyDate, friendlyTime } from '../format.ts'
-import { chime } from '../lib/chime.ts'
+import { startRinging, stopRinging, unlockSound } from '../lib/ringtone.ts'
 import { dayFor, ringing } from '../lib/reminders.ts'
 import { useStore } from '../store.tsx'
 
@@ -27,15 +27,20 @@ export function ReminderAlerts() {
   const current = ringing(data.reminders, today, now).find((r) => !(quiet[keyOf(r.id)] > Date.now()))
   const currentKey = current && keyOf(current.id)
 
+  // Browsers only allow sound after a tap, so get ready on the first one.
+  useEffect(() => {
+    window.addEventListener('pointerdown', unlockSound)
+    return () => window.removeEventListener('pointerdown', unlockSound)
+  }, [])
+
   useEffect(() => {
     if (!current) return
-    chime()
+    startRinging()
     if ('Notification' in window && Notification.permission === 'granted') {
       // Android Chrome only allows notifications from a service worker and throws here.
       try { new Notification(current.title, { tag: currentKey, icon: '/icon.svg' }) } catch { /* the dialog still shows */ }
     }
-    const again = setInterval(chime, 20_000)
-    return () => clearInterval(again)
+    return stopRinging
   }, [currentKey])
 
   if (!current) return null
@@ -58,7 +63,7 @@ export function ReminderAlerts() {
       <DialogActions sx={{ p: 2, flexWrap: 'wrap', gap: 1 }}>
         <Button onClick={() => hush(Number.MAX_SAFE_INTEGER)}>Not today</Button>
         <Button onClick={() => hush(Date.now() + SNOOZE)}>In 10 minutes</Button>
-        <Button variant="contained" color="secondary" onClick={() => run(() => backend.setDone(current.id, day, true))}>Done</Button>
+        <Button variant="contained" onClick={() => run(() => backend.setDone(current.id, day, true))}>Done</Button>
       </DialogActions>
     </Dialog>
   )

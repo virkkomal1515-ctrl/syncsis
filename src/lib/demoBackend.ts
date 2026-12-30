@@ -1,12 +1,13 @@
 import type { Backend } from './backend.ts'
 import { addDays, toISO } from './dates.ts'
+import { clockOf } from './understand.ts'
 import type { AllData, CheckIn, User } from './types.ts'
 
-const KEY = 'syncsis-demo'
-const user: User = { id: 'demo', name: 'Demo', email: 'demo@example.com' }
+const KEY = 'syncsis-demo-2'
+const user: User = { id: 'demo', name: '', email: 'demo@example.com' }
 
 /** Made-up data, so every screen has something to show. */
-export function sampleData(today: string): AllData {
+export function sampleData(today: string, laundryTime = '18:00'): AllData {
   const ago = (n: number) => addDays(today, -n)
   const starts = [82, 49, 11]
   const checkins: CheckIn[] = []
@@ -28,6 +29,7 @@ export function sampleData(today: string): AllData {
     journal: [{ id: 2, date: ago(1), body: 'Slow start, but the walk helped.' }],
     reminders: [
       { id: 3, title: 'Take morning tablet', date: ago(30), time: '08:30', repeat: 'daily', done: [today] },
+      { id: 9, title: 'Fold the laundry', date: today, time: laundryTime, repeat: 'once', done: [] },
       { id: 4, title: 'Send the invoice', date: addDays(today, 2), time: '17:00', repeat: 'once', done: [] },
     ],
     checkins,
@@ -36,7 +38,16 @@ export function sampleData(today: string): AllData {
 }
 
 export function demoBackend(storage: Pick<Storage, 'getItem' | 'setItem'>): Backend {
-  const read = (): AllData => JSON.parse(storage.getItem(KEY) ?? 'null') ?? sampleData(toISO(new Date()))
+  const read = (): AllData => {
+    const saved = storage.getItem(KEY)
+    if (saved) return JSON.parse(saved)
+    // Two hours away, so nothing rings the moment someone opens the demo.
+    const soon = new Date(Date.now() + 2 * 3_600_000)
+    const today = toISO(new Date())
+    const fresh = sampleData(today, toISO(soon) === today ? clockOf(soon) : '23:59')
+    storage.setItem(KEY, JSON.stringify(fresh))
+    return fresh
+  }
   const change = async (edit: (d: AllData) => void) => {
     const d = read()
     edit(d)
