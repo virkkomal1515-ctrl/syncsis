@@ -1,4 +1,4 @@
-import '@fontsource-variable/atkinson-hyperlegible-next/index.css'
+import '@fontsource-variable/nunito/index.css'
 import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
 import { createClient } from '@supabase/supabase-js'
@@ -11,14 +11,16 @@ import { supabaseBackend } from './lib/supabaseBackend.ts'
 import { theme } from './theme.ts'
 
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = import.meta.env
-const backend = url && key ? supabaseBackend(createClient(url, key)) : demoBackend(localStorage)
+/** Null until .env.local has the two Supabase values. Then sign-in works for real. */
+const accounts = url && key ? supabaseBackend(createClient(url, key)) : null
+const demo = demoBackend(localStorage)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
-        <App backend={backend} />
+        <App accounts={accounts} demo={demo} />
       </BrowserRouter>
     </ThemeProvider>
   </StrictMode>,

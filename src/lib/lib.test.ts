@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest'
 import { addDays } from './dates.ts'
 import { demoBackend, sampleData } from './demoBackend.ts'
+import { readFeelings, toggle, writeFeelings } from './feelings.ts'
 import { findPatterns, summariseCycle } from './patterns.ts'
 import { dueToday, ringing } from './reminders.ts'
+import { understand } from './understand.ts'
 import type { CheckIn, Period, Reminder } from './types.ts'
 
 const day = (date: string, v: Partial<CheckIn> = {}): CheckIn => ({ date, head: 3, energy: 3, mood: 3, sleep: 3, body: [], ...v })
@@ -64,4 +66,41 @@ test('demo data keeps its changes and shows patterns', async () => {
   expect(data.reminders.find((r) => r.id === 4)?.done).toEqual(['2026-01-01'])
   const ids = findPatterns(sampleData('2026-06-01').checkins, sampleData('2026-06-01').periods, '2026-06-01').map((p) => p.id)
   expect(ids).toContain('head-before')
+})
+
+test('one tap makes a whole check-in, and reads back the same', () => {
+  const c = writeFeelings('2026-04-10', ['foggy', 'crampy'])
+  expect(c).toEqual({ date: '2026-04-10', head: 1, energy: 2, mood: 2, sleep: 2, body: ['Cramps'] })
+  expect(readFeelings(c)).toEqual(['foggy', 'crampy'])
+  expect(readFeelings(writeFeelings('2026-04-10', ['good']))).toEqual(['good'])
+  expect(readFeelings(writeFeelings('2026-04-10', []))).toEqual([])
+  expect(toggle(['good'], 'tired')).toEqual(['tired'])
+  expect(toggle(['tired', 'low'], 'good')).toEqual(['good'])
+  expect(toggle(['tired'], 'tired')).toEqual([])
+})
+
+// Wednesday 30 December 2026, 3:20 in the afternoon
+const now = new Date(2026, 11, 30, 15, 20)
+test.each([
+  ['Call the dentist tomorrow at 5', 'Call the dentist', '2026-12-31', '17:00', 'once'],
+  ['take tablet every day at 9am', 'Take tablet', '2026-12-30', '09:00', 'daily'],
+  ['remind me to drink water in 10 minutes', 'Drink water', '2026-12-30', '15:30', 'once'],
+  ['in 10 hours check the oven', 'Check the oven', '2026-12-31', '01:20', 'once'],
+  ['Pay rent on friday', 'Pay rent', '2027-01-01', '09:00', 'once'],
+  ['Call Mia at 9:30 am', 'Call Mia', '2026-12-31', '09:30', 'once'],
+  ['vitamins every night', 'Vitamins', '2026-12-30', '21:00', 'daily'],
+  ['lunch with Asha at 12pm on Saturday', 'Lunch with Asha', '2027-01-02', '12:00', 'once'],
+  ['Meeting 18:30', 'Meeting', '2026-12-30', '18:30', 'once'],
+  ["don't forget to text Mum", 'Text Mum', '2026-12-30', '16:20', 'once'],
+])('understands "%s"', (text, title, date, time, repeat) => {
+  expect(understand(text, now)).toEqual({ kind: 'reminder', title, alarm: { date, time, repeat } })
+})
+
+test.each(['Spare keys are in the blue bowl', 'Mia lives at 12 Park Road', 'Shoe size 5', ''])('keeps "%s" as a note', (text) => {
+  expect(understand(text, now).kind).toBe('note')
+})
+
+test('knows when a period started', () => {
+  for (const t of ['period started', 'My period started today', 'got my period']) expect(understand(t, now).kind).toBe('period')
+  expect(understand('buy period pads', now).kind).toBe('note')
 })

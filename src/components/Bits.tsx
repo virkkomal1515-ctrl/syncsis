@@ -5,6 +5,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogTitle from '@mui/material/DialogTitle'
 import Typography from '@mui/material/Typography'
 import { useState, type ReactNode } from 'react'
+import { colors } from '../theme.ts'
 
 export function PageTitle({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
@@ -21,14 +22,14 @@ export function PageTitle({ title, children, action }: { title: string; children
 /** A plain sheet of rows. */
 export function Sheet({ children }: { children: ReactNode }) {
   return (
-    <Box sx={{ bgcolor: 'background.paper', borderRadius: 2.5, overflow: 'hidden', '&& > * + *': { borderTop: '1px solid rgba(56,32,63,.1)' } }}>
+    <Box sx={{ bgcolor: 'background.paper', border: `1px solid ${colors.line}`, borderRadius: 1.5, overflow: 'hidden', '&& > * + *': { borderTop: `1px solid ${colors.line}` } }}>
       {children}
     </Box>
   )
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <Typography color="text.secondary" sx={{ py: 4, maxWidth: 440 }}>{children}</Typography>
+  return <Typography color="text.secondary" sx={{ py: 2, maxWidth: 440 }}>{children}</Typography>
 }
 
 export function DeleteButton({ what, onDelete }: { what: string; onDelete: () => void }) {

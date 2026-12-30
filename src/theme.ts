@@ -1,35 +1,31 @@
 import { createTheme } from '@mui/material/styles'
 
-/** Morning mist, plum ink and one marigold sun. Petal pink is only ever used for period days. */
+/** Light pink and white, with berry for words and buttons. */
 export const colors = {
-  mist: '#DDE5EC', sheet: '#F7F9FB', plum: '#38203F', slate: '#5B5068', sun: '#F2AE2E', petal: '#C23F68',
+  blush: '#FDE8F1', pink: '#FBCFE4', line: '#F5BCD6', berry: '#A3154F', ink: '#3B0A22', soft: '#6F4256',
 }
-
-const font = '"Atkinson Hyperlegible Next Variable", system-ui, sans-serif'
 
 export const theme = createTheme({
   palette: {
-    primary: { main: colors.plum },
-    secondary: { main: colors.sun, contrastText: colors.plum },
-    error: { main: '#A8323E' },
-    background: { default: colors.mist, paper: colors.sheet },
-    text: { primary: colors.plum, secondary: colors.slate },
+    primary: { main: colors.berry },
+    error: { main: '#A8321E' },
+    background: { default: '#FFFFFF', paper: '#FFFFFF' },
+    text: { primary: colors.ink, secondary: colors.soft },
   },
-  shape: { borderRadius: 10 },
-  // Atkinson Hyperlegible was drawn to be easy to read, which matters most on a foggy day.
+  shape: { borderRadius: 14 },
   typography: {
-    fontFamily: font,
+    fontFamily: '"Nunito Variable", system-ui, sans-serif',
     fontSize: 15,
-    h1: { fontSize: 'clamp(1.9rem, 5vw, 2.6rem)', fontWeight: 700, lineHeight: 1.12, letterSpacing: '-0.02em' },
-    h2: { fontSize: '1.3rem', fontWeight: 700, lineHeight: 1.3 },
-    h3: { fontSize: '1.08rem', fontWeight: 700, lineHeight: 1.35 },
-    body1: { lineHeight: 1.55 },
-    button: { textTransform: 'none', fontWeight: 650 },
+    h1: { fontSize: 'clamp(1.7rem, 5vw, 2.2rem)', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.02em' },
+    h2: { fontSize: '1.25rem', fontWeight: 800, lineHeight: 1.3 },
+    h3: { fontSize: '1.05rem', fontWeight: 700, lineHeight: 1.35 },
+    body1: { lineHeight: 1.5 },
+    button: { textTransform: 'none', fontWeight: 700 },
   },
   components: {
     MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { minHeight: 44, borderRadius: 22, paddingInline: 20 } } },
     MuiPaper: { defaultProps: { elevation: 0 } },
-    MuiButtonBase: { styleOverrides: { root: { '&.Mui-focusVisible': { outline: `3px solid ${colors.sun}`, outlineOffset: 2 } } } },
+    MuiButtonBase: { styleOverrides: { root: { '&.Mui-focusVisible': { outline: `3px solid ${colors.berry}`, outlineOffset: 2 } } } },
     MuiCssBaseline: {
       styleOverrides: { '@media (prefers-reduced-motion: reduce)': { '*': { transition: 'none !important', animation: 'none !important' } } },
     },
