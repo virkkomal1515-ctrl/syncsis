@@ -6,6 +6,9 @@ function explain(e: PostgrestError | AuthError): Error {
   if (e.message.includes('periods_no_overlap')) return new Error('Those days overlap a period you already logged.')
   if (e.message.includes('periods_end_after_start')) return new Error('The last day has to be on or after the first day.')
   if (/failed to fetch|networkerror|load failed/i.test(e.message)) return new Error('No connection. Check your internet and try again.')
+  if (/invalid login credentials/i.test(e.message)) return new Error('That email and password do not match. Check them and try again.')
+  if (/email not confirmed/i.test(e.message)) return new Error('Open the link in the email we sent you first. Then sign in here.')
+  if (/rate limit/i.test(e.message)) return new Error('Too many emails for now. Wait an hour and try again.')
   if (e.name.startsWith('Auth')) return new Error(e.message)
   console.error(e)
   return new Error('That did not save or load. Try again in a moment.')
@@ -48,9 +51,11 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
       await check(sb.auth.signInWithPassword({ email, password }))
     },
     async signUp(name, email, password) {
-      const { session } = await check(
+      const { session, user } = await check(
         sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: window.location.origin } }),
       )
+      // Supabase does not say so, but a user with no identities means the email is already taken.
+      if (!session && user?.identities?.length === 0) throw new Error('You already have an account with this email. Sign in instead.')
       return !session
     },
     async signOut() {

@@ -15,6 +15,7 @@ import { feelings, readFeelings, toggle, writeFeelings, type Feeling } from '../
 import { findPatterns } from '../lib/patterns.ts'
 import { dueToday } from '../lib/reminders.ts'
 import type { Reminder } from '../lib/types.ts'
+import { useOnce } from '../lib/useOnce.ts'
 import { useStore } from '../store.tsx'
 import { colors } from '../theme.ts'
 
@@ -24,15 +25,26 @@ function CheckInCard({ today }: { today: string }) {
   const [failed, setFailed] = useState(false)
   const latest = useRef(picked)
   const queue = useRef(Promise.resolve())
+  const waiting = useRef(0)
   const name = user.name.split(' ')[0]
+
+  // Pick up taps made on another phone or tab, unless one of ours is still being saved.
+  useEffect(() => {
+    if (waiting.current) return
+    latest.current = readFeelings(data.checkins.find((c) => c.date === today))
+    setPicked(latest.current)
+  }, [data.checkins, today])
 
   const tap = (f: Feeling) => {
     const next = toggle(latest.current, f)
     latest.current = next
     setPicked(next)
     // One at a time, so a slow early save can never overwrite a later tap.
+    waiting.current++
     queue.current = queue.current.then(async () => {
-      const ok = await run(() => backend.saveCheckIn(writeFeelings(today, next)))
+      const mine = writeFeelings(today, next)
+      const ok = await run(() => backend.saveCheckIn(mine), (d) => ({ ...d, checkins: [...d.checkins.filter((c) => c.date !== today), mine] }))
+      waiting.current--
       if (latest.current === next) setFailed(!ok)
     })
   }
@@ -41,7 +53,7 @@ function CheckInCard({ today }: { today: string }) {
     <Box sx={{ bgcolor: '#fff', border: `1px solid ${colors.line}`, borderRadius: 2, p: { xs: 2, sm: 3 } }}>
       <Typography variant="h1" id="feeling">{name ? `Hi ${name}, how` : 'Hey, how'} are you today?</Typography>
       <Typography color="text.secondary" sx={{ mt: 0.75 }}>
-        {failed ? 'That did not save. Tap it again.' : picked.length ? 'Saved. You can tap more, or stop here.' : 'One tap and you are done.'}
+        {failed ? 'That did not save. Tap it again.' : picked.length ? 'Got it. You can tap more, or stop here.' : 'One tap and you are done.'}
       </Typography>
       <Box role="group" aria-labelledby="feeling" sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mt: 2 }}>
         {feelings.map((f) => {
@@ -67,6 +79,7 @@ function CheckInCard({ today }: { today: string }) {
 
 export function Today() {
   const { data, today, backend, run } = useStore()
+  const [busy, once] = useOnce()
   const [editing, setEditing] = useState<Reminder | null>(null)
   const due = dueToday(data.reminders, today)
   const pattern = findPatterns(data.checkins, data.periods, today)[0]
@@ -82,7 +95,7 @@ export function Today() {
         {stillOpen && (
           <Box>
             <Typography variant="h3" component="h2">Is your period over?</Typography>
-            <Button sx={{ mt: 1 }} variant="outlined" onClick={() => run(() => backend.save('periods', { start_date: stillOpen.start_date, end_date: today }, stillOpen.id))}>Yes, it ended</Button>
+            <Button sx={{ mt: 1 }} variant="outlined" disabled={busy} onClick={() => once(() => run(() => backend.save('periods', { start_date: stillOpen.start_date, end_date: today }, stillOpen.id)))}>Yes, it ended</Button>
           </Box>
         )}
         {due.length > 0 && (

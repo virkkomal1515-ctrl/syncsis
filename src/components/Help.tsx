@@ -11,6 +11,7 @@ import type { Feeling } from '../lib/feelings.ts'
 import { summariseCycle } from '../lib/patterns.ts'
 import { dueToday, isDone } from '../lib/reminders.ts'
 import type { Reminder } from '../lib/types.ts'
+import { useOnce } from '../lib/useOnce.ts'
 import { useStore } from '../store.tsx'
 import { colors } from '../theme.ts'
 
@@ -29,14 +30,10 @@ export function Help({ picked }: { picked: Feeling[] }) {
   const [moved, setMoved] = useState<Reminder[]>([])
   const [words, setWords] = useState('')
   const [told, setTold] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, once] = useOnce()
+  const [logged, setLogged] = useState(false)
 
-  const act = async (action: () => Promise<void>) => {
-    setBusy(true)
-    const ok = await run(action)
-    setBusy(false)
-    return ok
-  }
+  const act = (action: () => Promise<void>) => once(() => run(action))
 
   // Daily reminders, like medicine, are never offered for moving.
   const movable = dueToday(data.reminders, today).filter((r) => r.repeat === 'once' && !isDone(r, today))
@@ -57,7 +54,7 @@ export function Help({ picked }: { picked: Feeling[] }) {
   }
   if (picked.includes('crampy') && !onPeriod) {
     actions.push(
-      <Button key="period" variant="outlined" disabled={busy} onClick={() => act(() => backend.save('periods', { start_date: today, end_date: null }))}>
+      <Button key="period" variant="outlined" disabled={busy} onClick={async () => { if (await act(() => backend.save('periods', { start_date: today, end_date: null }))) setLogged(true) }}>
         My period started
       </Button>,
     )
@@ -78,6 +75,7 @@ export function Help({ picked }: { picked: Feeling[] }) {
     <Box sx={{ mt: 2.5, pt: 2.5, borderTop: `1px solid ${colors.line}` }}>
       <Typography role="status">{kind[picked.at(-1)!]}</Typography>
       {actions.length > 0 && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>{actions}</Box>}
+      {logged && onPeriod && <Typography role="status" color="text.secondary" sx={{ mt: 1.5 }}>Your period is logged from today. I will ask you later if it is over.</Typography>}
       {picked.includes('low') && (told
         ? <Typography color="text.secondary" sx={{ mt: 1.5 }}>Thank you for telling me. It is saved in your journal.</Typography>
         : (

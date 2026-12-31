@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { Empty, Sheet } from '../components/Bits.tsx'
+import { DayField } from '../components/DayField.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
 import { ReminderForm } from '../components/ReminderForm.tsx'
 import { ReminderRow } from '../components/ReminderRow.tsx'
@@ -46,7 +47,7 @@ function JournalForm({ old, close }: { old?: JournalEntry; close: () => void }) 
       remove={old && (() => run(() => backend.remove('journal', old.id)))}
     >
       <TextField label="One line is enough" value={body} onChange={(e) => setBody(e.target.value)} required autoFocus multiline minRows={5} slotProps={{ htmlInput: { maxLength: 20000 } }} />
-      <TextField type="date" label="Which day?" value={date} onChange={(e) => setDate(e.target.value)} required slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
+      <DayField label="Which day?" max={today} value={date} onChange={setDate} />
     </FormDialog>
   )
 }

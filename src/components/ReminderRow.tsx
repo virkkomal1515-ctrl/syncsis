@@ -3,7 +3,7 @@ import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import Typography from '@mui/material/Typography'
 import { friendlyDate, friendlyTime } from '../format.ts'
-import { dayFor, isDone } from '../lib/reminders.ts'
+import { dayFor, isDone, tick } from '../lib/reminders.ts'
 import type { Reminder } from '../lib/types.ts'
 import { useStore } from '../store.tsx'
 
@@ -19,7 +19,7 @@ export function ReminderRow({ reminder: r, onEdit }: { reminder: Reminder; onEdi
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1, py: 1 }}>
       <Checkbox
         checked={done} disabled={notStarted} sx={{ p: 1.5 }} slotProps={{ input: { 'aria-label': `${r.title}, done` } }}
-        onChange={() => run(() => backend.setDone(r.id, day, !done))}
+        onChange={() => run(() => backend.setDone(r.id, day, !done), (d) => ({ ...d, reminders: tick(d.reminders, r.id, day, !done) }))}
       />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: 650, overflowWrap: 'anywhere', ...(done && { textDecoration: 'line-through', color: 'text.secondary' }) }}>{r.title}</Typography>

@@ -17,4 +17,11 @@ export function friendlyDate(iso: string, today: string) {
 export const friendlyTime = (hhmm: string) =>
   new Date(`2000-01-01T${hhmm}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
+/** "today at 5:00 PM", or "every day at 9:00 AM, starting tomorrow". */
+export function sayWhen(a: { date: string; time: string; repeat: 'once' | 'daily' }, today: string) {
+  const day = friendlyDate(a.date, today).replace(/^To/, 'to')
+  if (a.repeat === 'once') return `${day} at ${friendlyTime(a.time)}`
+  return `every day at ${friendlyTime(a.time)}${a.date > today ? `, starting ${day}` : ''}`
+}
+
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
