@@ -15,7 +15,10 @@ export function SignIn({ accounts, tryDemo }: { accounts: Backend | null; tryDem
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(
+    // A confirmation link that is too old comes back with the reason in the address.
+    () => (/error=/.test(window.location.hash) ? { kind: 'error', text: 'That email link is too old or was already used. Try signing in.' } : null),
+  )
 
   async function submit(e: FormEvent) {
     e.preventDefault()

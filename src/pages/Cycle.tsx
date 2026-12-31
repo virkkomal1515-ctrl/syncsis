@@ -1,17 +1,18 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { articles } from '../articles.ts'
 import { Empty, PageTitle, Sheet } from '../components/Bits.tsx'
+import { DayField } from '../components/DayField.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
 import { plural, shortDate } from '../format.ts'
 import { daysBetween } from '../lib/dates.ts'
 import { findPatterns, summariseCycle } from '../lib/patterns.ts'
 import type { Period } from '../lib/types.ts'
+import { useOnce } from '../lib/useOnce.ts'
 import { useStore } from '../store.tsx'
 
 function PeriodForm({ old, close }: { old?: Period; close: () => void }) {
@@ -24,8 +25,8 @@ function PeriodForm({ old, close }: { old?: Period; close: () => void }) {
       save={() => run(() => backend.save('periods', { start_date: start, end_date: end || null }, old?.id))}
       remove={old && (() => run(() => backend.remove('periods', old.id)))}
     >
-      <TextField type="date" label="First day" value={start} onChange={(e) => setStart(e.target.value)} required slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
-      <TextField type="date" label="Last day" helperText="Leave empty if it has not ended yet." value={end} onChange={(e) => setEnd(e.target.value)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: start, max: today } }} />
+      <DayField label="First day" max={today} value={start} onChange={(d) => { setStart(d); if (end && end < d) setEnd('') }} />
+      <DayField label="Last day" none="Not over yet" min={start} max={today} value={end} onChange={setEnd} />
     </FormDialog>
   )
 }
@@ -71,6 +72,7 @@ function ShortReads() {
 
 export function Cycle() {
   const { data, today, backend, run } = useStore()
+  const [busy, once] = useOnce()
   const [form, setForm] = useState<Period | 'new' | null>(null)
   useEffect(() => { document.title = 'My cycle | SyncSis' }, [])
 
@@ -85,8 +87,8 @@ export function Cycle() {
     <Box sx={{ maxWidth: 640 }}>
       <PageTitle title={day ? `Day ${day} of your cycle` : 'My cycle'} action={
         open
-          ? <Button variant="contained" onClick={() => run(() => backend.save('periods', { start_date: open.start_date, end_date: today }, open.id))}>My period ended today</Button>
-          : !onPeriod && <Button variant="contained" onClick={() => run(() => backend.save('periods', { start_date: today, end_date: null }))}>My period started today</Button>
+          ? <Button variant="contained" disabled={busy} onClick={() => once(() => run(() => backend.save('periods', { start_date: open.start_date, end_date: today }, open.id)))}>My period ended today</Button>
+          : !onPeriod && <Button variant="contained" disabled={busy} onClick={() => once(() => run(() => backend.save('periods', { start_date: today, end_date: null })))}>My period started today</Button>
       }>
         {day ? 'Counted from the first day of your last period.' : 'Tap the button when your period starts. I will do the counting.'}
       </PageTitle>

@@ -3,7 +3,8 @@ import { addDays } from './dates.ts'
 import { demoBackend, sampleData } from './demoBackend.ts'
 import { readFeelings, toggle, writeFeelings } from './feelings.ts'
 import { findPatterns, summariseCycle } from './patterns.ts'
-import { dueToday, ringing } from './reminders.ts'
+import { dueToday, ringing, startDay } from './reminders.ts'
+import { hour12, stepHour, stepMinute, withHalf, withHour, withMinute } from './time.ts'
 import { understand } from './understand.ts'
 import type { CheckIn, Period, Reminder } from './types.ts'
 
@@ -83,7 +84,7 @@ test('one tap makes a whole check-in, and reads back the same', () => {
 const now = new Date(2026, 11, 30, 15, 20)
 test.each([
   ['Call the dentist tomorrow at 5', 'Call the dentist', '2026-12-31', '17:00', 'once'],
-  ['take tablet every day at 9am', 'Take tablet', '2026-12-30', '09:00', 'daily'],
+  ['take tablet every day at 9am', 'Take tablet', '2026-12-31', '09:00', 'daily'],
   ['remind me to drink water in 10 minutes', 'Drink water', '2026-12-30', '15:30', 'once'],
   ['in 10 hours check the oven', 'Check the oven', '2026-12-31', '01:20', 'once'],
   ['Pay rent on friday', 'Pay rent', '2027-01-01', '09:00', 'once'],
@@ -103,4 +104,25 @@ test.each(['Spare keys are in the blue bowl', 'Mia lives at 12 Park Road', 'Shoe
 test('knows when a period started', () => {
   for (const t of ['period started', 'My period started today', 'got my period']) expect(understand(t, now).kind).toBe('period')
   expect(understand('buy period pads', now).kind).toBe('note')
+})
+
+test('a daily reminder waits for tomorrow when its time has passed', () => {
+  expect(startDay('09:00', '2026-12-31', '15:20')).toBe('2027-01-01')
+  expect(startDay('19:00', '2026-12-31', '15:20')).toBe('2026-12-31')
+  expect(understand('water plants every day at 6pm', now).alarm?.date).toBe('2026-12-30')
+})
+
+test('the time picker counts in fives and keeps AM and PM', () => {
+  expect(stepMinute('09:38', 1)).toBe('09:40')
+  expect(stepMinute('09:38', -1)).toBe('09:35')
+  expect(stepMinute('23:55', 1)).toBe('00:00')
+  expect(stepMinute('00:00', -1)).toBe('23:55')
+  expect(stepHour('23:10', 1)).toBe('00:10')
+  expect(withHour('15:30', 5)).toBe('17:30')
+  expect(withHour('09:30', 12)).toBe('00:30')
+  expect(withHour('09:30', 17)).toBe('17:30')
+  expect(withHour('09:30', 45)).toBe('09:30')
+  expect(withMinute('09:30', 75)).toBe('09:30')
+  expect(withHalf('12:15', 'AM')).toBe('00:15')
+  expect(hour12('00:15')).toBe(12)
 })

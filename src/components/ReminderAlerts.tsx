@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import { friendlyDate, friendlyTime } from '../format.ts'
 import { startRinging, stopRinging, unlockSound } from '../lib/ringtone.ts'
-import { dayFor, ringing } from '../lib/reminders.ts'
+import { dayFor, ringing, tick } from '../lib/reminders.ts'
 import { useStore } from '../store.tsx'
 
 const KEY = 'syncsis-quiet'
@@ -63,7 +63,7 @@ export function ReminderAlerts() {
       <DialogActions sx={{ p: 2, flexWrap: 'wrap', gap: 1 }}>
         <Button onClick={() => hush(Number.MAX_SAFE_INTEGER)}>Not today</Button>
         <Button onClick={() => hush(Date.now() + SNOOZE)}>In 10 minutes</Button>
-        <Button variant="contained" onClick={() => run(() => backend.setDone(current.id, day, true))}>Done</Button>
+        <Button variant="contained" onClick={() => run(() => backend.setDone(current.id, day, true), (d) => ({ ...d, reminders: tick(d.reminders, current.id, day, true) }))}>Done</Button>
       </DialogActions>
     </Dialog>
   )

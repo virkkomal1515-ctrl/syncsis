@@ -1,4 +1,5 @@
 import { addDays, toISO } from './dates.ts'
+import { startDay } from './reminders.ts'
 import type { Reminder } from './types.ts'
 
 export type Alarm = Pick<Reminder, 'date' | 'time' | 'repeat'>
@@ -66,7 +67,7 @@ export function understand(text: string, now: Date): Understood {
   const rings = (alarm: Alarm): Understood => ({ kind: 'reminder', title, alarm })
 
   if (wait) return rings(alarmIn(now, (Number(wait[1]) || 1) * (/^h/i.test(wait[2]) ? 60 : 1)))
-  if (daily) return rings({ date: today, time: time ?? '09:00', repeat: 'daily' })
+  if (daily) return rings({ date: startDay(time ?? '09:00', today, clockOf(now)), time: time ?? '09:00', repeat: 'daily' })
   if (time) {
     // "Call Mia at 9am" said at 10am means tomorrow.
     return rings({ date: day ?? (time > clockOf(now) ? today : addDays(today, 1)), time, repeat: 'once' })

@@ -25,7 +25,7 @@ export const theme = createTheme({
   components: {
     MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { minHeight: 44, borderRadius: 22, paddingInline: 20 } } },
     MuiPaper: { defaultProps: { elevation: 0 } },
-    MuiButtonBase: { styleOverrides: { root: { '&.Mui-focusVisible': { outline: `3px solid ${colors.berry}`, outlineOffset: 2 } } } },
+    MuiButtonBase: { styleOverrides: { root: { fontFamily: 'inherit', '&.Mui-focusVisible': { outline: `3px solid ${colors.berry}`, outlineOffset: 2 } } } },
     MuiCssBaseline: {
       styleOverrides: { '@media (prefers-reduced-motion: reduce)': { '*': { transition: 'none !important', animation: 'none !important' } } },
     },
